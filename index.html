@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Image Classification — MobileNet in your browser</title>
+<meta name="description" content="Classify images with a real CNN (MobileNet via TensorFlow.js) running entirely in your browser. No uploads, no server inference.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236d28d9'/%3E%3Ccircle cx='11' cy='12' r='3' fill='white'/%3E%3Cpath d='M6 25l7-8 5 5 4-4 4 7z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#" aria-label="AI Image Classification home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="20" height="20"><circle cx="11" cy="12" r="3" fill="currentColor"/><path d="M6 25l7-8 5 5 4-4 4 7z" fill="currentColor"/></svg>
+      </span>
+      <span>AI Image Classification</span>
+    </a>
+    <nav class="header-nav" aria-label="Page sections">
+      <a href="#classifier">Classifier</a>
+      <a href="#samples">Samples</a>
+      <a href="#history">History</a>
+      <a href="#model">Model</a>
+    </nav>
+    <span class="model-pill" id="modelPill"><span class="dot dot-idle" id="modelDot" aria-hidden="true"></span><span id="modelPillText">Model not loaded yet</span></span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero reveal">
+    <p class="eyebrow">TensorFlow.js · MobileNet · ImageNet</p>
+    <h1>What is in this image?<br>Ask a neural network — locally.</h1>
+    <p class="hero-sub">Drop in a photo and a real convolutional neural network (MobileNet, trained on ImageNet's 1,000 classes) classifies it <strong>entirely in your browser</strong>. Your image is never uploaded anywhere.</p>
+    <div class="hero-points">
+      <span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Private by design</span>
+      <span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg> Runs on your device</span>
+      <span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Top-5 with confidence</span>
+    </div>
+  </section>
+
+  <section class="card classifier-card reveal" id="classifier" aria-labelledby="classifierHeading">
+    <div class="card-head">
+      <h2 id="classifierHeading">Classify an image</h2>
+      <p>Upload a JPG, PNG, WebP or GIF — or pick a sample below. Best results come from a single clear subject.</p>
+    </div>
+
+    <div class="classifier-grid">
+      <div>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload an image: click to browse, or drag and drop a file here">
+          <input type="file" id="fileInput" accept="image/*" hidden>
+          <div class="dropzone-empty" id="dropzoneEmpty">
+            <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M3 17l5-4 4 3 3-2 6 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            <p class="dz-title">Drag &amp; drop an image here</p>
+            <p class="dz-sub">or <span class="dz-link">click to browse</span> your files</p>
+          </div>
+          <img id="previewImg" alt="Image selected for classification" crossorigin="anonymous" hidden>
+        </div>
+        <p class="file-meta" id="fileMeta" hidden></p>
+
+        <div class="actions">
+          <button class="btn btn-primary" id="classifyBtn" type="button" disabled>
+            <span class="spinner" id="classifySpinner" hidden aria-hidden="true"></span>
+            <span id="classifyLabel">Classify image</span>
+          </button>
+          <button class="btn btn-ghost" id="clearBtn" type="button" disabled>Clear</button>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite">Choose an image to get started. The model (~16&nbsp;MB) downloads once, on first classification.</p>
+      </div>
+
+      <div class="results" aria-labelledby="resultsHeading">
+        <h3 id="resultsHeading">Predictions</h3>
+        <div class="results-empty" id="resultsEmpty">
+          <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <p>No predictions yet.<br>Classify an image and the top 5 ImageNet classes will appear here with confidence scores.</p>
+        </div>
+        <ol class="prediction-list" id="predictionList" hidden></ol>
+        <div class="results-foot" id="resultsFoot" hidden>
+          <p class="inference-note" id="inferenceNote"></p>
+          <button class="btn btn-small btn-ghost" id="copyBtn" type="button">Copy results</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card reveal" id="samples" aria-labelledby="samplesHeading">
+    <div class="card-head">
+      <h2 id="samplesHeading">Try a sample</h2>
+      <p>Known photos from picsum.photos. Click one to load it into the classifier, then press <em>Classify image</em>.</p>
+    </div>
+    <div class="sample-grid" id="sampleGrid">
+      <button class="sample" type="button" data-sample-id="237" data-sample-name="Sample — dog (picsum 237)">
+        <img src="https://picsum.photos/id/237/600/400" alt="Sample photo of a black dog" crossorigin="anonymous" loading="lazy">
+        <span>Dog · #237</span>
+      </button>
+      <button class="sample" type="button" data-sample-id="1025" data-sample-name="Sample — pug dog (picsum 1025)">
+        <img src="https://picsum.photos/id/1025/600/400" alt="Sample photo of a pug wrapped in a blanket" crossorigin="anonymous" loading="lazy">
+        <span>Pug · #1025</span>
+      </button>
+      <button class="sample" type="button" data-sample-id="1060" data-sample-name="Sample — coffee (picsum 1060)">
+        <img src="https://picsum.photos/id/1060/600/400" alt="Sample photo of coffee being poured" crossorigin="anonymous" loading="lazy">
+        <span>Coffee · #1060</span>
+      </button>
+      <button class="sample" type="button" data-sample-id="1080" data-sample-name="Sample — strawberries (picsum 1080)">
+        <img src="https://picsum.photos/id/1080/600/400" alt="Sample photo of strawberries" crossorigin="anonymous" loading="lazy">
+        <span>Strawberries · #1080</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="card reveal" id="history" aria-labelledby="historyHeading">
+    <div class="card-head card-head-row">
+      <div>
+        <h2 id="historyHeading">Classification history</h2>
+        <p>Saved in this browser only (results text — never your images). Thumbnails last for this session.</p>
+      </div>
+      <button class="btn btn-small btn-ghost" id="clearHistoryBtn" type="button" disabled>Clear history</button>
+    </div>
+    <div class="history-empty" id="historyEmpty">
+      <p>Nothing classified yet. Your past results will be listed here.</p>
+    </div>
+    <ul class="history-list" id="historyList" hidden></ul>
+  </section>
+
+  <section class="card reveal" id="model" aria-labelledby="modelHeading">
+    <div class="card-head">
+      <h2 id="modelHeading">About the model</h2>
+      <p>What is actually running when you press Classify.</p>
+    </div>
+    <div class="model-grid">
+      <div class="model-item">
+        <h3>Architecture</h3>
+        <p><strong>MobileNet</strong> is a family of efficient convolutional neural networks built on depthwise-separable convolutions, designed by Google for fast inference on phones and in browsers. This page loads MobileNet v2 (alpha 1.0) via TensorFlow.js.</p>
+      </div>
+      <div class="model-item">
+        <h3>Training data</h3>
+        <p>The model was pre-trained on <strong>ImageNet</strong>, a dataset of over a million labelled photos across <strong>1,000 classes</strong> — mostly animals (dog and cat breeds especially), everyday objects, food, vehicles and scenes. If your subject is not one of those 1,000 classes, the model will still pick the closest match.</p>
+      </div>
+      <div class="model-item">
+        <h3>How inference works</h3>
+        <p>Your image is resized to 224×224 pixels, normalised, and passed through the network. The output layer produces a probability for each of the 1,000 classes; this page shows the five highest as confidence bars.</p>
+      </div>
+      <div class="model-item">
+        <h3>Privacy</h3>
+        <p>Classification happens <strong>fully client-side</strong> on your device's CPU/GPU. The only network requests are the model weights from the CDN and, if you pick one, a sample photo. Uploaded images never leave your browser, and history stores result text only.</p>
+      </div>
+    </div>
+    <div class="spec-row" aria-label="Model specifications">
+      <div><span class="spec-label">Model</span><span class="spec-value">MobileNet v2 · α 1.0</span></div>
+      <div><span class="spec-label">Input</span><span class="spec-value">224 × 224 px</span></div>
+      <div><span class="spec-label">Classes</span><span class="spec-value">1,000 (ImageNet)</span></div>
+      <div><span class="spec-label">Runtime</span><span class="spec-value">TensorFlow.js</span></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>Built by <strong>Barot Yaksh</strong> · Ahmedabad</p>
+    <p><a href="https://github.com/25ai002-cmd" target="_blank" rel="noopener noreferrer">github.com/25ai002-cmd</a></p>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

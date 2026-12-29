@@ -1,0 +1,1 @@
+{"description":"In-browser image classification with TensorFlow.js and MobileNet. Images never leave the device.","engines":{"node":">=18"},"name":"ai-image-classification","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
