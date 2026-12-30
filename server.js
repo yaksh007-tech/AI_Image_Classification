@@ -12,6 +12,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".jpg": "image/jpeg",
@@ -56,7 +57,8 @@ const server = http.createServer((req, res) => {
       return;
     }
 
-    const requested = pathname === "/" ? "/index.html" : pathname;
+    const routes = { "/": "/index.html", "/privacy": "/privacy.html", "/terms": "/terms.html" };
+    const requested = routes[pathname] || pathname;
     const filePath = path.normalize(path.join(ROOT, requested));
 
     // Path-traversal protection: resolved path must stay inside ROOT.

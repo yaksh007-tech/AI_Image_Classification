@@ -43,4 +43,4 @@ This repo includes a `render.yaml` blueprint for a free Node web service named `
 ## Author
 
 **Barot Yaksh** — Ahmedabad
-GitHub: https://github.com/25ai002-cmd
+GitHub: https://github.com/yaksh007-tech
