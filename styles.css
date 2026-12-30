@@ -135,3 +135,7 @@ button:disabled{cursor:not-allowed;opacity:.55}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* Footer policy links: muted, matching footer text. */
+.site-footer .footer-links a{color:var(--muted);text-decoration:none}
+.site-footer .footer-links a:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
